@@ -2,7 +2,8 @@
 # frozen_string_literal: true
 
 # Runs the proofs. bin/demo runs them all, bin/demo 3 runs only the third.
-# It empties its own development database each time, and touches no other.
+# It creates this repo's own databases, empties the development one each time,
+# and ignores DATABASE_URL.
 
 require_relative "../config/environment"
 

@@ -4,6 +4,9 @@ module Proofs
   # Small made-up records for the proofs and the specs.
   module SampleData
     def empty_library
+      database = ActiveRecord::Base.connection.current_database
+      raise "Refusing to empty #{database}" unless database.start_with?("rails_engineering_patterns_")
+
       tables = %w[notices loans copies books authors members].join(", ")
       ActiveRecord::Base.connection.execute("TRUNCATE #{tables} RESTART IDENTITY CASCADE")
     end
