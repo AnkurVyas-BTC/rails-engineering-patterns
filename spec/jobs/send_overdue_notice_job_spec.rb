@@ -26,13 +26,16 @@ RSpec.describe SendOverdueNoticeJob do
     expect(emails).to be_empty
   end
 
-  it "tries again later when the email could not be sent" do
-    allow(LoanMailer).to receive(:overdue).and_raise(Net::OpenTimeout)
-    expect { described_class.perform_now(loan) }.to have_enqueued_job(described_class).with(loan)
-    expect(loan.notices.where.not(sent_at: nil)).to be_empty
+  [Net::OpenTimeout, Net::ReadTimeout, Net::SMTPServerBusy, Errno::ECONNREFUSED, Errno::ECONNRESET, EOFError,
+   SocketError].each do |trouble|
+    it "tries again later after #{trouble}" do
+      allow(LoanMailer).to receive(:overdue).and_raise(trouble.new("trouble"))
+      expect { described_class.perform_now(loan) }.to have_enqueued_job(described_class).with(loan)
+      expect(loan.notices.where.not(sent_at: nil)).to be_empty
 
-    allow(LoanMailer).to receive(:overdue).and_call_original
-    described_class.perform_now(loan)
-    expect(emails.size).to eq(1)
+      allow(LoanMailer).to receive(:overdue).and_call_original
+      described_class.perform_now(loan)
+      expect(emails.size).to eq(1)
+    end
   end
 end

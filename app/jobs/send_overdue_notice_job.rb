@@ -12,18 +12,29 @@ require "net/smtp"
 # two workers end up with the same row, and the lock makes the second one wait,
 # see sent_at, and stop.
 #
-# One gap is left. If the worker dies after the email goes out and before
-# sent_at is saved, the next run sends it again. No job can promise exactly
-# once across a database and an email server. This one prefers a rare second
-# email to a missing one.
+# One gap is left: the email goes out, but this job never learns that it did.
+# The worker dies before sent_at is saved, or the mail server accepts the email
+# and its answer gets lost. The next run sends it again. No job can promise
+# exactly once across a database and an email server. This one prefers a rare
+# second email to a missing one.
+#
+# The price: the lock and a database connection are held while the email goes
+# out, so give your mail server a short timeout. If that is too long to hold
+# them, save sent_at first and then send. A crash then means a missing email.
 #
 # Use it when: the job emails, charges or calls another system.
 # Skip it when: running twice changes nothing, such as refreshing a cache.
 class SendOverdueNoticeJob < ApplicationJob
   KIND = "overdue"
 
+  # The mail server is busy, slow, restarting or out of reach. Trying again can
+  # help with these. It cannot help with a wrong address or password.
+  MAIL_TROUBLE = [
+    Net::OpenTimeout, Net::ReadTimeout, Net::SMTPServerBusy, SystemCallError, EOFError, SocketError
+  ].freeze
+
   # Wait longer after each failure, so a struggling mail server can recover.
-  retry_on Net::OpenTimeout, Net::ReadTimeout, wait: :polynomially_longer, attempts: 5
+  retry_on(*MAIL_TROUBLE, wait: :polynomially_longer, attempts: ATTEMPTS)
 
   def perform(loan)
     return unless loan.overdue?
