@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs the proofs. bin/demo runs them all, bin/demo 3 runs only the third.
+# It empties its own development database each time, and touches no other.
+
+require_relative "../config/environment"
+
+Rails.logger.level = :fatal
+ActiveJob::Base.queue_adapter = :test
+
+begin
+  ActiveRecord::Tasks::DatabaseTasks.prepare_all
+rescue ActiveRecord::ConnectionNotEstablished
+  abort "Cannot reach Postgres. Start it with: docker compose up -d db"
+end
+
+exit Proofs::Demo.new(ARGV).run
