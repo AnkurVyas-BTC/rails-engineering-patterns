@@ -5,6 +5,6 @@ require "fileutils"
 
 FileUtils.chdir File.expand_path("..", __dir__) do
   system("bundle check", out: File::NULL) || system("bundle install", exception: true)
-  system("bin/rails db:prepare", exception: true)
+  system("bin/rails db:prepare") || abort("\nCould not set up the database. Is it running? docker compose up -d db")
   puts "Ready. Run bin/demo, bundle exec rake or bin/rails server."
 end
