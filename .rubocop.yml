@@ -11,6 +11,7 @@ AllCops:
     - config/environments/*
     - db/schema.rb
     - tmp/**/*
+    - vendor/**/* # GitHub installs the gems here.
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes
