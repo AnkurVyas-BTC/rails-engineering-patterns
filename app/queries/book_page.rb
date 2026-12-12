@@ -3,7 +3,8 @@
 # Pattern: pages that stay fast however deep you go (keyset pagination).
 #
 # OFFSET 90000 makes the database read 90,000 rows and throw them away. It also
-# repeats or skips rows when someone adds a book while you are reading.
+# repeats a book when someone adds one while you are reading, and skips a book
+# when someone removes one.
 #
 # This remembers the last row of the page and asks for the rows after it, which
 # an index on (title, id) can jump straight to. The id is there because titles
@@ -47,8 +48,10 @@ class BookPage
   # The cursor comes back from the client, so check it like any other input.
   def position
     title, id = JSON.parse(Base64.urlsafe_decode64(@after))
-    valid = title.is_a?(String) && title.exclude?("\0") && id.is_a?(Integer) && IDS.cover?(id)
-    valid ? [title, id] : raise(BadCursor)
+    raise BadCursor unless title.is_a?(String) && title.valid_encoding? && title.exclude?("\0")
+    raise BadCursor unless id.is_a?(Integer) && IDS.cover?(id)
+
+    [title, id]
   rescue ArgumentError, JSON::ParserError, NoMethodError
     raise BadCursor
   end

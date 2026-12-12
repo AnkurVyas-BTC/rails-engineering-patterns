@@ -23,8 +23,7 @@ RSpec.describe OverdueReport do
     add_late_loans(2)
     few = queries { described_class.call }
     Loan.find_each { |loan| ReturnBook.call(loan:) }
-    add_member_count = 10
-    add_member_count.times do |i|
+    10.times do |i|
       add_loan(member: add_member("More #{i}"), book: add_book("More #{i}", author: "More #{i}"), due_on: 1.day.ago)
     end
 

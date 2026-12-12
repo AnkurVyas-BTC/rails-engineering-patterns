@@ -11,8 +11,9 @@
 #
 # It has limits. It only helps if the entry expired less than
 # race_condition_ttl ago, and it cannot help when there is no old value, such
-# as after a deploy that clears the cache. Requests that arrive in the same
-# instant can still both run the query.
+# as after a deploy that clears the cache. It is also not a lock: requests that
+# look in the same instant, before the old value is back, all run the query. If
+# even that is too much, refresh the entry from a scheduled job instead.
 #
 # This stores plain values, not records, so a deploy that changes Book cannot
 # break what is already cached. Change the version in KEY when the shape changes.

@@ -25,11 +25,21 @@ RSpec.describe BookImport do
     expect(Book.find_by!(isbn: "222").updated_at).to eq(unchanged)
   end
 
-  it "skips a bad row, says which line it was, and keeps the rest" do
+  it "skips a bad row, says which row it was, and keeps the rest" do
     result = import("111,Ash,I. Moss", "222,,I. Moss", ",Cove,", "444,Dawn,R. Vale")
 
     expect(result.saved).to eq(2)
-    expect(result.rejected).to eq([{ line: 3, missing: ["title"] }, { line: 4, missing: %w[isbn author] }])
+    expect(result.rejected).to eq([{ row: 3, missing: ["title"] }, { row: 4, missing: %w[isbn author] }])
+  end
+
+  it "numbers rows the way a spreadsheet does, past blank rows and titles with line breaks" do
+    result = import("111,Ash,I. Moss", "", "222,\"Birch\nand Beech\",I. Moss", "333,,I. Moss")
+
+    expect(result).to have_attributes(saved: 2, rejected: [{ row: 5, missing: ["title"] }])
+  end
+
+  it "reads a file saved by Excel, which starts with an invisible mark" do
+    expect(import("111,Ash,I. Moss", header: "\uFEFFisbn,title,author").saved).to eq(1)
   end
 
   it "uses the last row when a file lists the same book twice" do
@@ -60,12 +70,14 @@ RSpec.describe BookImport do
     expect(import).to have_attributes(saved: 0, rejected: [])
   end
 
-  it "always inserts authors in the same order, so two imports cannot deadlock on them" do
-    inserts = []
-    record = ->(*, payload) { inserts << payload[:sql] if payload[:sql].start_with?('INSERT INTO "authors"') }
-    ActiveSupport::Notifications.subscribed(record, "sql.active_record") { import("1,A,Moss", "2,B,Ash", "3,C,Vale") }
+  it "always saves in the same order, so two imports cannot deadlock" do
+    sql = []
+    record = ->(*, payload) { sql << payload[:sql] if payload[:sql].start_with?("INSERT") }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record") { import("3,C,Moss", "1,A,Ash", "2,B,Vale") }
+    authors, books = sql
 
-    expect(inserts.sole.scan(/Moss|Ash|Vale/)).to eq(%w[Ash Moss Vale])
+    expect(authors.scan(/Moss|Ash|Vale/)).to eq(%w[Ash Moss Vale])
+    expect(books.scan(/'([123])'/).flatten).to eq(%w[1 2 3])
   end
 
   it "lets two imports of the same books run at the same time" do

@@ -40,6 +40,7 @@ RSpec.describe BookPage do
   end
 
   ["nonsense", "", Base64.urlsafe_encode64("[1]"), Base64.urlsafe_encode64('["a","b"]'),
+   Base64.urlsafe_encode64("[\"\xFF\",1]"), Base64.urlsafe_encode64('["a\\u0000",1]'),
    Base64.urlsafe_encode64("{}"), Base64.urlsafe_encode64('["a",99999999999999999999]')].each do |cursor|
     it "refuses the cursor #{cursor.inspect}" do
       expect { described_class.new(after: cursor).books }.to raise_error(described_class::BadCursor)

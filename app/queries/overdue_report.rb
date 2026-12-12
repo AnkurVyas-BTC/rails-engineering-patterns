@@ -6,8 +6,9 @@
 # ten loans in development and slow with ten thousand in production.
 #
 # preload runs one query per table instead. strict_loading is the part people
-# leave out: if someone later adds loan.notices to the list, it raises in a
-# test instead of quietly adding a query per row.
+# leave out: if someone later adds loan.notices to the list, it raises instead
+# of quietly adding a query per row. It raises in production too, so have a test
+# that builds the list, or set action_on_strict_loading_violation to :log there.
 #
 # Use it when: code loops over records and reads their associations.
 # Skip strict_loading when: you are showing a single record. One extra query

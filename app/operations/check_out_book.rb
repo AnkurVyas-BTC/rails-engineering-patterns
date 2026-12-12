@@ -17,6 +17,12 @@
 # gets the lock it checks the row again, so it sees that a copy has just gone.
 # It would not notice a new row in loans.
 #
+# This needs READ COMMITTED, the default in Postgres. Called inside a REPEATABLE
+# READ transaction, the count reads old data, and the limit fails silently.
+#
+# The receipt is queued after the commit because of the setting in
+# ApplicationJob. Without it, the job could start before the loan is saved.
+#
 # Use it when: a rule spans several rows, or several people want the last one.
 # Skip it when: a unique index can express the whole rule. That is simpler.
 class CheckOutBook

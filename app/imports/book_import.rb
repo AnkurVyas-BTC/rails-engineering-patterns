@@ -4,20 +4,26 @@
 #
 # Saving one record at a time costs several queries per row. upsert_all sends a
 # whole batch in one statement, and the unique index on isbn decides whether
-# each row is new or an update. So if an import stops halfway, run it again.
+# each row is new or an update. So if an import stops halfway, fix the cause and
+# run it again from the start.
 #
 # upsert_all skips validations and callbacks. Anything they would have caught
 # has to be checked here, which is why bad rows are found first and reported
-# with their line numbers.
+# with the row number a spreadsheet would show.
 #
 # Rows are sorted before saving so that two imports running at once lock them
-# in the same order. Otherwise each could wait for the other, a deadlock.
+# in the same order. Otherwise each could wait for the other, a deadlock. Do not
+# wrap the whole import in one transaction: the order only holds within a batch.
 #
 # Use it when: there are thousands of rows, or the file arrives more than once.
 # Skip it when: each row needs its callbacks to run. Save them one at a time.
 class BookImport
   COLUMNS = %w[isbn title author].freeze
   BATCH_SIZE = 1_000
+  FIRST_ROW = 2 # Row 1 is the header.
+
+  # Excel puts this invisible character at the start of a UTF-8 file.
+  MARK = "\uFEFF"
 
   Result = Data.define(:saved, :rejected)
 
@@ -27,7 +33,7 @@ class BookImport
   def self.call(io) = new(io).call
 
   def initialize(io)
-    @csv = CSV.new(io, headers: true, skip_blanks: true)
+    @csv = CSV.new(io, headers: true, header_converters: ->(name) { name.delete_prefix(MARK) })
     @saved = 0
     @rejected = []
   end
@@ -41,13 +47,19 @@ class BookImport
 
   def good_rows
     Enumerator.new do |good|
-      @csv.each do |line|
+      @csv.each.with_index(FIRST_ROW) do |line, number|
         check_columns
-        row = COLUMNS.index_with { |column| line[column].to_s.strip }
-        missing = COLUMNS.select { |column| row[column].empty? }
-        missing.empty? ? good << row : @rejected << { line: @csv.lineno, missing: }
+        next if line.fields.none?
+
+        row, missing = read(line)
+        missing.empty? ? good << row : @rejected << { row: number, missing: }
       end
     end
+  end
+
+  def read(line)
+    row = COLUMNS.index_with { |column| line[column].to_s.strip }
+    [row, COLUMNS.select { |column| row[column].empty? }]
   end
 
   def check_columns
