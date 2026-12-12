@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "fileutils"
+
+FileUtils.chdir File.expand_path("..", __dir__) do
+  system("bundle check", out: File::NULL) || system("bundle install", exception: true)
+  system("bin/rails db:prepare", exception: true)
+  puts "Ready. Run bin/demo, bundle exec rake or bin/rails server."
+end

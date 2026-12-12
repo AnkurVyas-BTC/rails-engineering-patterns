@@ -1,0 +1,42 @@
+plugins:
+  - rubocop-rails
+
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  TargetRubyVersion: 3.3
+  Exclude:
+    - bin/{rails,rake,setup}
+    - config/environments/*
+    - db/schema.rb
+    - tmp/**/*
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/Documentation:
+  Enabled: false
+
+# The import checks its rows itself. Its header comment explains why.
+Rails/SkipsModelValidations:
+  Exclude:
+    - app/imports/book_import.rb
+
+Metrics/BlockLength:
+  Exclude:
+    - spec/**/*
+
+# A table, or one side of a proof, is easier to read in one piece.
+Metrics/AbcSize:
+  Exclude:
+    - db/migrate/*
+    - lib/proofs/*
+
+Metrics/MethodLength:
+  Exclude:
+    - db/migrate/*
+    - lib/proofs/*
+
+# Keyword arguments name themselves at the call site.
+Metrics/ParameterLists:
+  CountKeywordArgs: false

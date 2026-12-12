@@ -1,0 +1,19 @@
+# Matches the throwaway database in compose.yaml. To use your own Postgres, set
+# DB_HOST, DB_PORT, DB_USER and DB_PASSWORD.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5544) %>
+  username: <%= ENV.fetch("DB_USER", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
+  # The proofs run up to 20 threads at once.
+  max_connections: 25
+
+development:
+  <<: *default
+  database: rails_engineering_patterns_development
+
+test:
+  <<: *default
+  database: rails_engineering_patterns_test
