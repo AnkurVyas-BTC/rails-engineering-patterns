@@ -56,7 +56,7 @@ a gem, `csv`, on Ruby 3.4 and newer.
 | To get | Copy | You also need |
 | --- | --- | --- |
 | Limits and last copies | `app/operations/check_out_book.rb` | An `on_loan` style column on the row you lock, the partial unique index from `db/schema.rb`, and jobs queued after commit |
-| A job that is safe to run twice | `app/jobs/send_overdue_notice_job.rb` | A table with one row per notice, and its unique index |
+| A job that is safe to run twice | `app/jobs/send_overdue_notice_job.rb` | A table with one row per notice, its unique index, and the `ATTEMPTS` number from `app/jobs/application_job.rb` |
 | Jobs queued after commit | One line from `app/jobs/application_job.rb` | The line in `config/initializers/mail_after_commit.rb`, because that setting does not cover `deliver_later`. Also Rails 8.1.2 or newer, because `perform_all_later` ignored the setting before that |
 | Deep pages | `app/queries/book_page.rb` | An index on the same columns, in the same order, as your sort |
 | Bulk import | `app/imports/book_import.rb` | A unique index on the column that identifies a row, and one on `authors.name` |
@@ -85,9 +85,9 @@ path and forgets the lock.
 **A refusal is a result, not an exception.** "No copies left" is a normal answer, so `CheckOutBook` returns it. The
 controller turns it into a `409` with a reason.
 
-**No promise of exactly once.** If a worker dies after the email is sent, or the mail server's answer gets lost, the next
-run sends it again. The job's comment says so, because the choice between a rare second email and a missing one is yours to
-make.
+**No promise of exactly once.** If a worker dies after the email is sent, or the mail server's answer is lost or comes too
+late, the next run sends it again. A server that is always too late can cause up to 5 emails, one for each attempt. The
+job's comment says so, because the choice between an extra email and a missing one is yours to make.
 
 **Every pattern has a price, and its file names it.** Queueing after the commit means a crash in between can lose a job.
 Sending an email under a lock holds a database connection until the mail server answers.

@@ -14,13 +14,15 @@ require "net/smtp"
 #
 # One gap is left: the email goes out, but this job never learns that it did.
 # The worker dies before sent_at is saved, or the mail server accepts the email
-# and its answer gets lost. The next run sends it again. No job can promise
-# exactly once across a database and an email server. This one prefers a rare
-# second email to a missing one.
+# and its answer is lost or comes too late. The next run sends it again. A
+# server that is always too late gets the email on every attempt, so up to 5
+# times. No job can promise exactly once across a database and an email server.
+# This one prefers an extra email to a missing one.
 #
 # The price: the lock and a database connection are held while the email goes
-# out, so give your mail server a short timeout. If that is too long to hold
-# them, save sent_at first and then send. A crash then means a missing email.
+# out, so give your mail server a short timeout, but longer than it normally
+# takes to answer. If that is too long to hold them, save sent_at first and then
+# send. A crash then means a missing email.
 #
 # Use it when: the job emails, charges or calls another system.
 # Skip it when: running twice changes nothing, such as refreshing a cache.
