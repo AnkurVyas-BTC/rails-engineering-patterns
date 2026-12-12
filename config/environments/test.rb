@@ -8,4 +8,8 @@ Rails.application.configure do
   config.action_dispatch.show_exceptions = :rescuable
   config.action_mailer.delivery_method = :test
   config.active_support.deprecation = :raise
+
+  # Rails caches queries during each test, as it does during a request. Some
+  # tests here count queries, and that would hide the repeated ones.
+  config.active_support.executor_around_test_case = false
 end

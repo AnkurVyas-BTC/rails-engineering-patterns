@@ -1,4 +1,5 @@
 plugins:
+  - rubocop-minitest
   - rubocop-rails
 
 AllCops:
@@ -22,9 +23,17 @@ Rails/SkipsModelValidations:
   Exclude:
     - app/imports/book_import.rb
 
+Metrics/ClassLength:
+  Exclude:
+    - test/**/*
+
 Metrics/BlockLength:
   Exclude:
-    - spec/**/*
+    - test/**/*
+
+# Asserting a status and the message that goes with it is one check, not two.
+Minitest/MultipleAssertions:
+  Enabled: false
 
 # A table, or one side of a proof, is easier to read in one piece.
 Metrics/AbcSize:

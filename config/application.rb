@@ -10,6 +10,7 @@ require "active_job/railtie"
 require "active_record/railtie"
 require "action_controller/railtie"
 require "action_mailer/railtie"
+require "rails/test_unit/railtie"
 
 Bundler.require(*Rails.groups)
 

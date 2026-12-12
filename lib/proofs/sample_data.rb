@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Proofs
-  # Small made-up records for the proofs and the specs.
+  # Small made-up records for the proofs and the tests.
   module SampleData
     def empty_library
       database = ActiveRecord::Base.connection.current_database

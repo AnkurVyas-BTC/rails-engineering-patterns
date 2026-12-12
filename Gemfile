@@ -10,7 +10,8 @@ gem "puma", "~> 8.0"
 gem "rails", "~> 8.1.4"
 
 group :development, :test do
-  gem "rspec-rails", "~> 8.0"
+  gem "minitest-mock", "~> 5.27"
   gem "rubocop", "~> 1.93", require: false
+  gem "rubocop-minitest", "~> 0.41", require: false
   gem "rubocop-rails", "~> 2.34", require: false
 end
